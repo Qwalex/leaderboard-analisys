@@ -1,0 +1,88 @@
+# Серверный сборщик рядом с polyhistory. Запуск из /opt/leaderboard:
+#   docker compose -f docker-compose.server.yml up -d --build
+# Локальный docker-compose.yml не заменяет: там остаются порты для разработки.
+
+name: leaderboard
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: leaderboard
+      POSTGRES_PASSWORD: leaderboard
+      POSTGRES_DB: leaderboard
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U leaderboard -d leaderboard"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://leaderboard:leaderboard@postgres:5432/leaderboard
+      REDIS_URL: redis://redis:6379
+      POLYMARKET_BASE_URL: https://data-api.polymarket.com
+      LEADERBOARD_DEPTH_ALL: ${LEADERBOARD_DEPTH_ALL:-500}
+      LEADERBOARD_DEPTH_MONTH: ${LEADERBOARD_DEPTH_MONTH:-200}
+      LEADERBOARD_DEPTH_WEEK: ${LEADERBOARD_DEPTH_WEEK:-100}
+      WATCHLIST_SIZE: ${WATCHLIST_SIZE:-30}
+      WATCHLIST_BUFFER: ${WATCHLIST_BUFFER:-40}
+      MIN_AGE_DAYS: ${MIN_AGE_DAYS:-180}
+      MAX_INACTIVE_DAYS: ${MAX_INACTIVE_DAYS:-14}
+      MIN_DISTINCT_MARKETS: ${MIN_DISTINCT_MARKETS:-25}
+      MIN_ACTIVE_MONTHS: ${MIN_ACTIVE_MONTHS:-6}
+      MIN_POSITIVE_MONTH_RATIO: ${MIN_POSITIVE_MONTH_RATIO:-0.55}
+      MAX_BIGGEST_WIN_SHARE: ${MAX_BIGGEST_WIN_SHARE:-0.55}
+      LIVE_LEADER_POLL_MS: ${LIVE_LEADER_POLL_MS:-2000}
+      COPY_POLL_MS: ${COPY_POLL_MS:-8000}
+      LIVE_POLL_MS: ${LIVE_POLL_MS:-60000}
+      POSITIONS_POLL_MS: ${POSITIONS_POLL_MS:-120000}
+      PNL_POLL_MS: ${PNL_POLL_MS:-1800000}
+      POLYMARKET_RPS: ${POLYMARKET_RPS:-5}
+      METRICS_PORT: 9464
+      LOG_LEVEL: info
+      COPY_URL: http://app:8050/api/copy/commands
+      COPY_SECRET: ${COPY_SECRET:?COPY_SECRET is required}
+    ports:
+      - "127.0.0.1:9464:9464"
+    networks:
+      - default
+      - poly
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9464/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+    restart: unless-stopped
+
+networks:
+  default:
+  poly:
+    external: true
+    name: poly_default
+
+volumes:
+  pgdata:

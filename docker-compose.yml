@@ -1,0 +1,123 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: leaderboard
+      POSTGRES_PASSWORD: leaderboard
+      POSTGRES_DB: leaderboard
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U leaderboard -d leaderboard"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    environment:
+      DATABASE_URL: postgres://leaderboard:leaderboard@postgres:5432/leaderboard
+      REDIS_URL: redis://redis:6379
+      POLYMARKET_BASE_URL: https://data-api.polymarket.com
+      LEADERBOARD_DEPTH_ALL: ${LEADERBOARD_DEPTH_ALL:-500}
+      LEADERBOARD_DEPTH_MONTH: ${LEADERBOARD_DEPTH_MONTH:-200}
+      LEADERBOARD_DEPTH_WEEK: ${LEADERBOARD_DEPTH_WEEK:-100}
+      WATCHLIST_SIZE: ${WATCHLIST_SIZE:-30}
+      WATCHLIST_BUFFER: ${WATCHLIST_BUFFER:-40}
+      MIN_AGE_DAYS: ${MIN_AGE_DAYS:-180}
+      MAX_INACTIVE_DAYS: ${MAX_INACTIVE_DAYS:-14}
+      MIN_DISTINCT_MARKETS: ${MIN_DISTINCT_MARKETS:-25}
+      MIN_ACTIVE_MONTHS: ${MIN_ACTIVE_MONTHS:-6}
+      MIN_POSITIVE_MONTH_RATIO: ${MIN_POSITIVE_MONTH_RATIO:-0.55}
+      MAX_BIGGEST_WIN_SHARE: ${MAX_BIGGEST_WIN_SHARE:-0.55}
+      LIVE_LEADER_POLL_MS: ${LIVE_LEADER_POLL_MS:-2000}
+      COPY_POLL_MS: ${COPY_POLL_MS:-8000}
+      LIVE_POLL_MS: ${LIVE_POLL_MS:-60000}
+      POSITIONS_POLL_MS: ${POSITIONS_POLL_MS:-120000}
+      PNL_POLL_MS: ${PNL_POLL_MS:-1800000}
+      POLYMARKET_RPS: ${POLYMARKET_RPS:-5}
+      METRICS_PORT: 9464
+      LOG_LEVEL: info
+      # Локальный контейнер только для разработки: пустые значения выключают отправку,
+      # даже если в .env остался боевой COPY_URL. На сервере адрес задаёт docker-compose.server.yml.
+      COPY_URL: ""
+      COPY_SECRET: ""
+    ports:
+      - "9464:9464"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9464/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      DATABASE_URL: postgres://leaderboard:leaderboard@postgres:5432/leaderboard
+      REDIS_URL: redis://redis:6379
+      WORKER_URL: http://worker:9464
+    ports:
+      - "3010:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    restart: unless-stopped
+
+  prometheus:
+    build:
+      context: .
+      dockerfile: infra/prometheus/Dockerfile
+    ports:
+      - "9091:9090"
+    depends_on:
+      - worker
+    restart: unless-stopped
+
+  grafana:
+    build:
+      context: .
+      dockerfile: infra/grafana/Dockerfile
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  pgdata:

@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "transcriptsDir": "C:\\Users\\qwazi\\.cursor\\projects\\c-Users-qwazi-leaderboard-analisys\\agent-transcripts",
+  "updatedAtMs": 1796902932182,
+  "transcripts": {
+    "013f1e6c-05cc-4d12-973e-0dec972e78fe/013f1e6c-05cc-4d12-973e-0dec972e78fe.jsonl": {
+      "path": "C:\\Users\\qwazi\\.cursor\\projects\\c-Users-qwazi-leaderboard-analisys\\agent-transcripts\\013f1e6c-05cc-4d12-973e-0dec972e78fe\\013f1e6c-05cc-4d12-973e-0dec972e78fe.jsonl",
+      "mtimeMs": 1796843635839,
+      "size": 319065
+    },
+    "3a51d4ef-e59b-47ec-b2de-38dc1ee267e8/3a51d4ef-e59b-47ec-b2de-38dc1ee267e8.jsonl": {
+      "path": "C:\\Users\\qwazi\\.cursor\\projects\\c-Users-qwazi-leaderboard-analisys\\agent-transcripts\\3a51d4ef-e59b-47ec-b2de-38dc1ee267e8\\3a51d4ef-e59b-47ec-b2de-38dc1ee267e8.jsonl",
+      "mtimeMs": 1796902640485,
+      "size": 653124
+    },
+    "3a51d4ef-e59b-47ec-b2de-38dc1ee267e8/subagents/22cc9f18-01d0-4134-ba7d-66f3ebad39ef.jsonl": {
+      "path": "C:\\Users\\qwazi\\.cursor\\projects\\c-Users-qwazi-leaderboard-analisys\\agent-transcripts\\3a51d4ef-e59b-47ec-b2de-38dc1ee267e8\\subagents\\22cc9f18-01d0-4134-ba7d-66f3ebad39ef.jsonl",
+      "mtimeMs": 1796902930034,
+      "size": 32411
+    },
+    "42334f25-e1ae-43af-9efa-587ff15820b3/42334f25-e1ae-43af-9efa-587ff15820b3.jsonl": {
+      "path": "C:\\Users\\qwazi\\.cursor\\projects\\c-Users-qwazi-leaderboard-analisys\\agent-transcripts\\42334f25-e1ae-43af-9efa-587ff15820b3\\42334f25-e1ae-43af-9efa-587ff15820b3.jsonl",
+      "mtimeMs": 1796851223367,
+      "size": 67573
+    },
+    "8ec5950c-4e42-46cc-8092-15b938ec40dd/8ec5950c-4e42-46cc-8092-15b938ec40dd.jsonl": {
+      "path": "C:\\Users\\qwazi\\.cursor\\projects\\c-Users-qwazi-leaderboard-analisys\\agent-transcripts\\8ec5950c-4e42-46cc-8092-15b938ec40dd\\8ec5950c-4e42-46cc-8092-15b938ec40dd.jsonl",
+      "mtimeMs": 1796858089604,
+      "size": 1051292
+    },
+    "c222947a-0bdc-4afe-b996-c8873928bf07/c222947a-0bdc-4afe-b996-c8873928bf07.jsonl": {
+      "path": "C:\\Users\\qwazi\\.cursor\\projects\\c-Users-qwazi-leaderboard-analisys\\agent-transcripts\\c222947a-0bdc-4afe-b996-c8873928bf07\\c222947a-0bdc-4afe-b996-c8873928bf07.jsonl",
+      "mtimeMs": 1796874250771,
+      "size": 78227
+    },
+    "cb00787f-f1d8-4434-bbad-734992bec370/cb00787f-f1d8-4434-bbad-734992bec370.jsonl": {
+      "path": "C:\\Users\\qwazi\\.cursor\\projects\\c-Users-qwazi-leaderboard-analisys\\agent-transcripts\\cb00787f-f1d8-4434-bbad-734992bec370\\cb00787f-f1d8-4434-bbad-734992bec370.jsonl",
+      "mtimeMs": 1796892803785,
+      "size": 2567066
+    },
+    "dac5d684-feed-40ee-b028-4d2b3efa44c6/dac5d684-feed-40ee-b028-4d2b3efa44c6.jsonl": {
+      "path": "C:\\Users\\qwazi\\.cursor\\projects\\c-Users-qwazi-leaderboard-analisys\\agent-transcripts\\dac5d684-feed-40ee-b028-4d2b3efa44c6\\dac5d684-feed-40ee-b028-4d2b3efa44c6.jsonl",
+      "mtimeMs": 1796887602255,
+      "size": 2175091
+    },
+    "db44687a-b9f5-4daa-80c7-8ddbafe25f8f/db44687a-b9f5-4daa-80c7-8ddbafe25f8f.jsonl": {
+      "path": "C:\\Users\\qwazi\\.cursor\\projects\\c-Users-qwazi-leaderboard-analisys\\agent-transcripts\\db44687a-b9f5-4daa-80c7-8ddbafe25f8f\\db44687a-b9f5-4daa-80c7-8ddbafe25f8f.jsonl",
+      "mtimeMs": 1796901020959,
+      "size": 702739
+    },
+    "e365ccfa-db22-4ff3-ab72-2ec208902079/e365ccfa-db22-4ff3-ab72-2ec208902079.jsonl": {
+      "path": "C:\\Users\\qwazi\\.cursor\\projects\\c-Users-qwazi-leaderboard-analisys\\agent-transcripts\\e365ccfa-db22-4ff3-ab72-2ec208902079\\e365ccfa-db22-4ff3-ab72-2ec208902079.jsonl",
+      "mtimeMs": 1796894702563,
+      "size": 2443772
+    },
+    "e365ccfa-db22-4ff3-ab72-2ec208902079/subagents/880e6789-2d37-48d8-8940-34124fb79027.jsonl": {
+      "path": "C:\\Users\\qwazi\\.cursor\\projects\\c-Users-qwazi-leaderboard-analisys\\agent-transcripts\\e365ccfa-db22-4ff3-ab72-2ec208902079\\subagents\\880e6789-2d37-48d8-8940-34124fb79027.jsonl",
+      "mtimeMs": 1796894684928,
+      "size": 38550
+    },
+    "ec47f29c-4e5b-4c39-ba09-e8b914c3853d/ec47f29c-4e5b-4c39-ba09-e8b914c3853d.jsonl": {
+      "path": "C:\\Users\\qwazi\\.cursor\\projects\\c-Users-qwazi-leaderboard-analisys\\agent-transcripts\\ec47f29c-4e5b-4c39-ba09-e8b914c3853d\\ec47f29c-4e5b-4c39-ba09-e8b914c3853d.jsonl",
+      "mtimeMs": 1796897388895,
+      "size": 2680435
+    },
+    "ec47f29c-4e5b-4c39-ba09-e8b914c3853d/subagents/2919754b-1d58-4c65-89d0-0b1695a669ce.jsonl": {
+      "path": "C:\\Users\\qwazi\\.cursor\\projects\\c-Users-qwazi-leaderboard-analisys\\agent-transcripts\\ec47f29c-4e5b-4c39-ba09-e8b914c3853d\\subagents\\2919754b-1d58-4c65-89d0-0b1695a669ce.jsonl",
+      "mtimeMs": 1796887209957,
+      "size": 12985
+    }
+  }
+}

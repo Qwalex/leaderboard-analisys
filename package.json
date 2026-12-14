@@ -1,0 +1,14 @@
+{
+  "name": "leaderboard-analysis",
+  "private": true,
+  "packageManager": "pnpm@10.34.5",
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild", "msgpackr-extract"]
+  },
+  "scripts": {
+    "dev": "pnpm --filter @leaderboard/web dev",
+    "dev:worker": "pnpm --filter @leaderboard/worker dev",
+    "test": "pnpm -r --if-present test",
+    "build": "pnpm --filter @leaderboard/web build"
+  }
+}

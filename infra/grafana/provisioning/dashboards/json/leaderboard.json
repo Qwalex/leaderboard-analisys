@@ -1,0 +1,52 @@
+{
+  "uid": "leaderboard",
+  "title": "Polymarket leaders",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "type": "stat",
+      "title": "В наблюдении",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "watchlist_size", "refId": "A" }]
+    },
+    {
+      "type": "stat",
+      "title": "Лаг discovery, сек",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "ingest_lag_seconds{job=\"discovery\"}", "refId": "A" }]
+    },
+    {
+      "type": "stat",
+      "title": "Новые сделки / мин",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum(rate(trades_ingested_total[5m])) * 60", "refId": "A" }]
+    },
+    {
+      "type": "stat",
+      "title": "429 и 503 / мин",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum(rate(polymarket_rate_limits_total[5m])) * 60", "refId": "A" }]
+    },
+    {
+      "type": "timeseries",
+      "title": "Длительность задач",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "histogram_quantile(0.9, sum by (le, job) (rate(job_duration_seconds_bucket[15m])))", "legendFormat": "{{job}}", "refId": "A" }]
+    },
+    {
+      "type": "timeseries",
+      "title": "Ответы Polymarket",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum by (route, status) (rate(polymarket_http_requests_total[5m]))", "legendFormat": "{{route}} {{status}}", "refId": "A" }]
+    }
+  ]
+}

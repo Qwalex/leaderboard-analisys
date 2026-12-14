@@ -141,7 +141,7 @@ const liveWorker = new Worker(
     if (job.name === "pnl") return record(job.name, () => pollPnl(ctx));
     throw new Error(`Неизвестная задача ${job.name}`);
   },
-  { connection, concurrency: 2 },
+  { connection, concurrency: 3 },
 );
 
 heavyWorker.on("failed", (job, error) => logger.error({ job: job?.name, err: error }, "heavy failed"));
@@ -193,6 +193,9 @@ const lagTimer = setInterval(() => {
 }, 15_000);
 lagTimer.unref();
 
+let liveLeaderTimer: ReturnType<typeof setInterval> | undefined;
+let copyTimer: ReturnType<typeof setInterval> | undefined;
+
 async function main() {
   await migrate(pg);
   const history = await db.execute<{ job: string; ts: number | string }>(
@@ -218,14 +221,42 @@ async function main() {
   await heavy.upsertJobScheduler("score", { every: config.scoreEveryMs }, { name: "score", data: {} });
   await heavy.upsertJobScheduler("audit", { every: 12 * 60 * 60 * 1000 }, { name: "audit", data: {} });
   await heavy.upsertJobScheduler("extend-history", { pattern: "15 3 * * *" }, { name: "extend-history", data: {} });
-  await live.upsertJobScheduler("activity-live", { every: config.liveLeaderPollMs }, { name: "activity-live", data: {} });
-  await live.upsertJobScheduler("activity-copy", { every: config.copyPollMs }, { name: "activity-copy", data: {} });
+  await live.removeJobScheduler("activity-live");
+  await live.removeJobScheduler("activity-copy");
   await live.upsertJobScheduler("activity", { every: config.livePollMs }, { name: "activity", data: {} });
   await live.upsertJobScheduler("positions", { every: config.positionsPollMs }, { name: "positions", data: {} });
   await live.upsertJobScheduler("pnl", { every: config.pnlPollMs }, { name: "pnl", data: {} });
   await heavy.add("discovery", {}, { jobId: `discovery-boot-${Date.now()}` });
-  await live.add("activity-live", {});
-  await live.add("activity-copy", {});
+  let liveLeaderBusy = false;
+  const pollLiveLeader = () => {
+    if (liveLeaderBusy) return;
+    liveLeaderBusy = true;
+    void record("activity-live", () => pollActivity(ctx, "live"))
+      .catch((error) => {
+        logger.error({ err: error }, "быстрый опрос живого лидера не прошёл");
+      })
+      .finally(() => {
+        liveLeaderBusy = false;
+      });
+  };
+  pollLiveLeader();
+  liveLeaderTimer = setInterval(pollLiveLeader, config.liveLeaderPollMs);
+  liveLeaderTimer.unref();
+  let copyBusy = false;
+  const pollCopyLeaders = () => {
+    if (copyBusy) return;
+    copyBusy = true;
+    void record("activity-copy", () => pollActivity(ctx, "copy"))
+      .catch((error) => {
+        logger.error({ err: error }, "опрос бумажной корзины не прошёл");
+      })
+      .finally(() => {
+        copyBusy = false;
+      });
+  };
+  pollCopyLeaders();
+  copyTimer = setInterval(pollCopyLeaders, config.copyPollMs);
+  copyTimer.unref();
   await live.add("activity", {});
   await live.add("positions", {});
   logger.info({ metricsPort: config.metricsPort }, "воркер запущен");
@@ -237,6 +268,8 @@ async function shutdown(signal: string) {
   stopping = true;
   logger.info({ signal }, "остановка");
   clearInterval(lagTimer);
+  if (liveLeaderTimer) clearInterval(liveLeaderTimer);
+  if (copyTimer) clearInterval(copyTimer);
   server.close();
   await heavyWorker.close();
   await liveWorker.close();

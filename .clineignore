@@ -1,0 +1,34 @@
+# Зависимости и сборка
+node_modules/
+**/node_modules/
+.next/
+**/.next/
+dist/
+**/dist/
+build/
+coverage/
+*.tsbuildinfo
+.turbo/
+
+# Секреты и окружение
+.env
+.env.*
+!.env.example
+
+# Менеджер пакетов (большие автогенерируемые файлы)
+pnpm-lock.yaml
+
+# Логи и временные файлы
+*.log
+logs/
+tmp/
+.cache/
+
+# Данные инфраструктуры
+infra/grafana/data/
+infra/prometheus/data/
+
+# Git и IDE
+.git/
+.cursor/
+.idea/

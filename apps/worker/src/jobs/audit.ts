@@ -170,12 +170,16 @@ export async function auditWallet(
   const sumL = Math.abs(losses.reduce((s, p) => s + p.pnl, 0));
   const mktPF = sumL > 1 ? Math.round((sumW / sumL) * 100) / 100 : sumW > 0 ? 99 : 0;
 
+  // Консервативная ставка taker fee копировщика (CLOB V2: fee = notional * feeRate * (1 - p)).
+  // Если у лидера уже видны комиссии > 100 bps (спорт/политика/финансы/other), берём 0.05; иначе 0.01 минимум, 0.05 консервативно для неизвестных категорий.
+  const copierFeeRate = feeBps >= 80 ? 0.05 : 0.025;
   const unitRets = recentPos.map((p) => Math.max(-1, Math.min(10, p.pnl / p.cost)));
   const slipRets = (slip: number) =>
     recentPos.map((p) => {
       const rawExit = p.avgPx * (1 + Math.max(-1, Math.min(10, p.pnl / p.cost)));
       const adjEntry = Math.min(0.995, p.avgPx + slip);
-      return (rawExit - adjEntry) / adjEntry;
+      const feeMult = 1 + copierFeeRate * (1 - adjEntry);
+      return rawExit / (adjEntry * feeMult) - 1;
     });
 
   const split = Math.floor((n * 2) / 3);

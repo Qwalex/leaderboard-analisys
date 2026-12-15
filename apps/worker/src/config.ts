@@ -17,7 +17,6 @@ export type Config = {
   enrichEveryMs: number;
   scoreEveryMs: number;
   enrichStaleHours: number;
-  livePollMs: number;
   copyPollMs: number;
   liveLeaderPollMs: number;
   liveCopyWallets: string[];
@@ -61,7 +60,6 @@ export function loadConfig(): Config {
     enrichEveryMs: integer("ENRICH_EVERY_MS", 24 * 60 * 60 * 1000),
     scoreEveryMs: integer("SCORE_EVERY_MS", 60 * 60 * 1000),
     enrichStaleHours: integer("ENRICH_STALE_HOURS", 24),
-    livePollMs: integer("LIVE_POLL_MS", 60_000),
     copyPollMs: integer("COPY_POLL_MS", 8_000),
     liveLeaderPollMs: integer("LIVE_LEADER_POLL_MS", 2_000),
     liveCopyWallets: (process.env.LIVE_COPY_WALLETS ?? "0x92839e2d4f467ae41dc141913585afad1d474277")

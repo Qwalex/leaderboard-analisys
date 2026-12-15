@@ -10,7 +10,7 @@ import { auditTopTraders } from "./jobs/audit";
 import { backfillWallet, extendHistory } from "./jobs/backfill";
 import { discover } from "./jobs/discovery";
 import { enrich } from "./jobs/enrich";
-import { pollActivity, pollPnl, pollPositions } from "./jobs/live";
+import { pollActivity, pollOutsideBasket, pollPnl, pollPositions } from "./jobs/live";
 import { ensureCopySource, forwardCopy } from "./jobs/copy";
 import { scoreAll } from "./jobs/score";
 import { logger } from "./log";
@@ -113,6 +113,7 @@ const heavyWorker = new Worker(
       return record("backfill", () => backfillWallet(ctx, data.wallet!, data.days ?? config.backfillDays));
     }
     if (job.name === "extend-history") return record(job.name, () => extendHistory(ctx));
+    if (job.name === "watch-nightly") return record(job.name, () => pollOutsideBasket(ctx));
     throw new Error(`Неизвестная задача ${job.name}`);
   },
   { connection, concurrency: 1 },
@@ -121,7 +122,6 @@ const heavyWorker = new Worker(
 const liveBudgets: Record<string, number> = {
   "activity-live": config.liveLeaderPollMs,
   "activity-copy": config.copyPollMs,
-  activity: config.livePollMs,
   positions: config.positionsPollMs,
   pnl: config.pnlPollMs,
 };
@@ -136,7 +136,10 @@ const liveWorker = new Worker(
     }
     if (job.name === "activity-live") return record(job.name, () => pollActivity(ctx, "live"));
     if (job.name === "activity-copy") return record(job.name, () => pollActivity(ctx, "copy"));
-    if (job.name === "activity") return record(job.name, () => pollActivity(ctx, "watch"));
+    if (job.name === "activity") {
+      logger.info({ id: job.id }, "дневной опрос кошельков вне корзины отключён");
+      return 0;
+    }
     if (job.name === "positions") return record(job.name, () => pollPositions(ctx));
     if (job.name === "pnl") return record(job.name, () => pollPnl(ctx));
     throw new Error(`Неизвестная задача ${job.name}`);
@@ -223,7 +226,9 @@ async function main() {
   await heavy.upsertJobScheduler("extend-history", { pattern: "15 3 * * *" }, { name: "extend-history", data: {} });
   await live.removeJobScheduler("activity-live");
   await live.removeJobScheduler("activity-copy");
-  await live.upsertJobScheduler("activity", { every: config.livePollMs }, { name: "activity", data: {} });
+  await live.removeJobScheduler("activity");
+  // 03:00 МСК: один проход кошельков вне корзины, по очереди.
+  await heavy.upsertJobScheduler("watch-nightly", { pattern: "0 0 * * *" }, { name: "watch-nightly", data: {} });
   await live.upsertJobScheduler("positions", { every: config.positionsPollMs }, { name: "positions", data: {} });
   await live.upsertJobScheduler("pnl", { every: config.pnlPollMs }, { name: "pnl", data: {} });
   await heavy.add("discovery", {}, { jobId: `discovery-boot-${Date.now()}` });
@@ -257,7 +262,6 @@ async function main() {
   pollCopyLeaders();
   copyTimer = setInterval(pollCopyLeaders, config.copyPollMs);
   copyTimer.unref();
-  await live.add("activity", {});
   await live.add("positions", {});
   logger.info({ metricsPort: config.metricsPort }, "воркер запущен");
 }

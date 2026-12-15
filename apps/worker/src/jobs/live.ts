@@ -83,8 +83,22 @@ async function pollWallet(ctx: WorkerContext, wallet: string, userName: string) 
   return stored;
 }
 
+async function basketTargets(ctx: WorkerContext) {
+  const live = await activityTargets(ctx, "live");
+  const copy = await activityTargets(ctx, "copy");
+  const seen = new Set<string>();
+  const people = [];
+  for (const person of [...live, ...copy]) {
+    const key = person.wallet.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    people.push(person);
+  }
+  return people;
+}
+
 export async function pollPositions(ctx: WorkerContext) {
-  const people = await watchedWallets(ctx);
+  const people = await basketTargets(ctx);
   let updated = 0;
   let failed = 0;
   for (const person of people) {
@@ -149,36 +163,40 @@ async function refreshPositions(ctx: WorkerContext, wallet: string) {
   });
 }
 
+async function refreshPnl(ctx: WorkerContext, wallet: string) {
+  const points = await ctx.client.getUserPnl(wallet, "1m", "1d");
+  for (const part of chunk(points, 200)) {
+    if (part.length === 0) continue;
+    await ctx.db
+      .insert(pnlPoints)
+      .values(
+        part.map((point) => ({
+          wallet,
+          ts: new Date(point.timestamp * 1000),
+          realizedPnl: point.realizedPnl,
+          positionPnl: point.positionPnl,
+          volumeUsdc: point.volumeUsdc,
+          tradeCount: point.tradeCount,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: [pnlPoints.wallet, pnlPoints.ts],
+        set: {
+          realizedPnl: sql`excluded.realized_pnl`,
+          positionPnl: sql`excluded.position_pnl`,
+          volumeUsdc: sql`excluded.volume_usdc`,
+          tradeCount: sql`excluded.trade_count`,
+        },
+      });
+  }
+}
+
 export async function pollPnl(ctx: WorkerContext) {
-  const people = await watchedWallets(ctx);
+  const people = await basketTargets(ctx);
   let updated = 0;
   for (const person of people) {
     try {
-      const points = await ctx.client.getUserPnl(person.wallet, "1m", "1d");
-      for (const part of chunk(points, 200)) {
-        if (part.length === 0) continue;
-        await ctx.db
-          .insert(pnlPoints)
-          .values(
-            part.map((point) => ({
-              wallet: person.wallet,
-              ts: new Date(point.timestamp * 1000),
-              realizedPnl: point.realizedPnl,
-              positionPnl: point.positionPnl,
-              volumeUsdc: point.volumeUsdc,
-              tradeCount: point.tradeCount,
-            })),
-          )
-          .onConflictDoUpdate({
-            target: [pnlPoints.wallet, pnlPoints.ts],
-            set: {
-              realizedPnl: sql`excluded.realized_pnl`,
-              positionPnl: sql`excluded.position_pnl`,
-              volumeUsdc: sql`excluded.volume_usdc`,
-              tradeCount: sql`excluded.trade_count`,
-            },
-          });
-      }
+      await refreshPnl(ctx, person.wallet);
       updated += 1;
     } catch (error) {
       ctx.logger.error(
@@ -188,4 +206,25 @@ export async function pollPnl(ctx: WorkerContext) {
     }
   }
   return updated;
+}
+
+/** Один ночной проход кошельков вне бумажной и живой корзины: по очереди, не параллельно. */
+export async function pollOutsideBasket(ctx: WorkerContext) {
+  const people = (await activityTargets(ctx, "watch")).sort((a, b) => a.wallet.localeCompare(b.wallet));
+  let done = 0;
+  for (const person of people) {
+    try {
+      await pollWallet(ctx, person.wallet, person.userName);
+      await refreshPositions(ctx, person.wallet);
+      await refreshPnl(ctx, person.wallet);
+      done += 1;
+    } catch (error) {
+      ctx.logger.error(
+        { wallet: person.wallet, traceId: error instanceof PolymarketError ? error.traceId : undefined, err: error },
+        "ночной опрос кошелька вне корзины не прошёл",
+      );
+    }
+  }
+  ctx.logger.info({ wallets: people.length, done }, "ночной опрос кошельков вне корзины закончен");
+  return done;
 }

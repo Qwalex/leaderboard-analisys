@@ -62,7 +62,7 @@ export function loadConfig(): Config {
     enrichStaleHours: integer("ENRICH_STALE_HOURS", 24),
     copyPollMs: integer("COPY_POLL_MS", 8_000),
     liveLeaderPollMs: integer("LIVE_LEADER_POLL_MS", 2_000),
-    liveCopyWallets: (process.env.LIVE_COPY_WALLETS ?? "0x92839e2d4f467ae41dc141913585afad1d474277,0xcc500cbcc8b7cf5bd21975ebbea34f21b5644c82")
+    liveCopyWallets: (process.env.LIVE_COPY_WALLETS ?? "0x92839e2d4f467ae41dc141913585afad1d474277,0xcc500cbcc8b7cf5bd21975ebbea34f21b5644c82,0x4b72b21f7e9999d568d9b93f0be110257d9938d5")
       .split(",")
       .map((item) => item.trim().toLowerCase())
       .filter(Boolean),

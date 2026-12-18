@@ -2,7 +2,7 @@ import { copyAssignments, ingestCursors, traders, trades } from "@leaderboard/db
 import { and, desc, eq, gte, inArray, like, sql } from "drizzle-orm";
 import type { WorkerContext } from "../context";
 
-const MAX_SLOTS = 25;
+const MAX_SLOTS = 26;
 
 /**
  * Проверенная OOS (2/3 train -> 1/3 test, test_lo > 0, slip -2.5c >= +5%, hold >= 3.7h)
@@ -46,7 +46,7 @@ export async function activeCopyAssignments(ctx: WorkerContext) {
 }
 
 /**
- * Поддерживает мульти-лидерную корзину (до MAX_SLOTS слотов `paper-1`..`paper-10`).
+ * Поддерживает мульти-лидерную корзину (до MAX_SLOTS слотов `paper-1`..`paper-26`).
  * - Старый одиночный слот `paper` (WarriorPooh) мигрируется на проверенную 4-ку без реплея старых сделок.
  * - Гарантирует, что все кошельки корзины есть в `traders` и `ingest_cursors` с watermark >= assignedAt.
  * - Свободные слоты добирает из активных OOS-подтверждённых лидеров (CLEAN_OOS / RISING_OOS, сделки за 14д, без HFT и бонд-фармеров).
